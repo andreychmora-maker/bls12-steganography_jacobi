@@ -1,6 +1,6 @@
 /* 
 ===========================================================================
-Full Pipeline for Obfuscation of the BLS12-479+ G1 Public Key 
+Full Pipeline for Obfuscation of the BLS12-539+ G1 Public Key 
 using Elligator Squared, Explicit 2-Isogeny, and Jacobi Quartic Optimization.
 ===========================================================================
 */
@@ -9,7 +9,7 @@ p := 104058285010533074381557041423966859758197590019727549309584747001758322466
 Fp := FiniteField(p);
 
 // ----------------------------------------------------------------
-// Dynamically calculate precise BLS12-479 parameters from 'p'
+// Dynamically calculate precise BLS12-539+ parameters from 'p'
 // ----------------------------------------------------------------
 z_approx := Iroot(3 * p, 6);
 z_val := 0;
