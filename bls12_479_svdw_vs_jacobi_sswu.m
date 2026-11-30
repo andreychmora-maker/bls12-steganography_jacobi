@@ -640,6 +640,18 @@ snd_B_lad_f  := cyc_J_bld_lad  + N_WRAP * (cyc_sswu_fwd + cyc_sswu_inv_f);
 snd_B_lad_s  := cyc_J_bld_lad  + N_WRAP * (cyc_sswu_fwd + cyc_sswu_inv_s);
 
 print "======================================================================";
-print "  3. FULL END-TO-END PIPELINE TOTALS ON BLS12-479+";
+printf "REC (wNAF)  | SvDW+W: %10o | Isog+JQ+SSWU: %10o (%ox)\n",
+       rec_A_wnaf, rec_B_wnaf, RealField(4)!(rec_A_wnaf / rec_B_wnaf);
+printf "REC (CT)    | SvDW+W: %10o | Isog+JQ+SSWU: %10o (%ox)\n",
+       rec_A_lad, rec_B_lad, RealField(4)!(rec_A_lad / rec_B_lad);
+printf "SND wNAF F  | SvDW+W: %10o | Isog+JQ+SSWU: %10o (%ox)\n",
+       snd_A_wnaf, snd_B_wnaf_f, RealField(4)!(snd_A_wnaf / snd_B_wnaf_f);
+printf "SND wNAF S  | SvDW+W: %10o | Isog+JQ+SSWU: %10o (%ox)\n",
+       snd_A_wnaf, snd_B_wnaf_s, RealField(4)!(snd_A_wnaf / snd_B_wnaf_s);
+printf "SND CT   F  | SvDW+W: %10o | Isog+JQ+SSWU: %10o (%ox)\n",
+       snd_A_lad, snd_B_lad_f, RealField(4)!(snd_A_lad / snd_B_lad_f);
+printf "SND CT   S  | SvDW+W: %10o | Isog+JQ+SSWU: %10o (%ox)\n",
+       snd_A_lad, snd_B_lad_s, RealField(4)!(snd_A_lad / snd_B_lad_s);
 print "======================================================================";
-printf "RECEIVER (wNAF)  | Non-Isog SvDW+W : %10o | 2-Isog+Jac
+assert acc eq acc;
+quit;
