@@ -49,17 +49,17 @@ To measure the net system-level advantage on the **exact same 479-bit curve and 
 
 | BLS12-479+ Profile | Non-Isogeny (SvDW+RCB) | 2-Isog + Jacobi + SSWU | Speedup |
 | :--- | ---: | ---: | :---: |
-| *Component: Forward Map (4 vs. 1 CT exp)* | 2,183,255 | 585,533 | 3.73× |
-| *Component: Inverse Map, Full (6 vs. 3 exps)* | 3,280,218 | 1,658,719 | 1.98× |
-| *Component: Inverse Map, Single (6 vs. 2 exps)* | 3,280,218 | 1,109,961 | 2.96× |
-| *Component: Blinding [<i>q</i>]R (<i>w</i>NAF / CT)* | 9.65M / 29.11M | 10.10M / 32.25M | 0.96× / 0.90× |
-| *Component: FCC [&#124;1 − <i>z</i>&#124;]P (<i>w</i>NAF / CT)* | 2.38M / 7.35M | 2.47M / 8.17M | 0.96× / 0.90× |
-| **Receiver Deobfuscation (<i>w</i>NAF)** | 6,744,822 | **3,641,230** | **1.85×** |
-| **Receiver Deobfuscation (CT Ladder)** | 11,717,803 | **9,340,221** | **1.26×** |
-| **Sender Obfuscation (<i>w</i>NAF, <i>N</i> = 16, Full)** | 97,060,769 | **46,006,244** | **2.11×** |
-| **Sender Obfuscation (<i>w</i>NAF, <i>N</i> = 16, Single)** | 97,060,769 | **37,226,116** | **2.61×** |
-| **Sender Obfuscation (CT, <i>N</i> = 16, Full)** | 116,525,152 | **68,153,375** | **1.71×** |
-| **Sender Obfuscation (CT, <i>N</i> = 16, Single)** | 116,525,152 | **59,373,247** | **1.96×** |
+| *Component: Forward Map (4 vs. 1 CT exp)* | 2,180,063 | 589,664 | 3.70× |
+| *Component: Inverse Map, Full (6 vs. 3 exps)* | 3,226,313 | 1,668,445 | 1.93× |
+| *Component: Inverse Map, Single (6 vs. 2 exps)* | 3,226,313 | 1,124,687 | 2.87× |
+| *Component: Blinding [<i>q</i>]R (<i>w</i>NAF / CT)* | 9.90M / 29.53M | 10.38M / 32.22M | 0.95× / 0.92× |
+| *Component: FCC [&#124;1 − <i>z</i>&#124;]P (<i>w</i>NAF / CT)* | 2.36M / 7.41M | 2.52M / 8.22M | 0.94× / 0.90× |
+| **Receiver Deobfuscation (<i>w</i>NAF)** | 6,723,402 | **3,694,890** | **1.82×** |
+| **Receiver Deobfuscation (CT Ladder)** | 11,766,185 | **9,394,442** | **1.25×** |
+| **Sender Obfuscation (<i>w</i>NAF, <i>N</i> = 16, Full)** | 96,402,326 | **46,509,694** | **2.07×** |
+| **Sender Obfuscation (<i>w</i>NAF, <i>N</i> = 16, Single)** | 96,402,326 | **37,809,566** | **2.55×** |
+| **Sender Obfuscation (CT, <i>N</i> = 16, Full)** | 116,030,931 | **68,347,791** | **1.70×** |
+| **Sender Obfuscation (CT, <i>N</i> = 16, Single)** | 116,030,931 | **59,647,663** | **1.95×** |
 
 Even when pitted against specialized <i>a</i> = 0 RCB formulas under Magma's multiprecision interpreter (where <b>S</b> ≈ <b>M</b>), the fused 2-isogeny + Jacobi + SSWU architecture outperforms the non-isogeny baseline in **every** end-to-end profile—with margins widening further in compiled C/Rust where <b>S</b> ≈ 0.75<b>M</b>.
 
