@@ -5,7 +5,7 @@
 
 This repository contains the Magma Computer Algebra System verification and benchmarking suite for the steganographic obfuscation of BLS12-family G<sub>1</sub> public keys.
 
-Specifically, it implements and benchmarks a fused Elligator Squared pipeline for the **BLS12-479+** (~160-bit) and **BLS12-539+** (~192-bit) curves. By exploiting their rational 2-torsion subgroups over <i>E</i><sub>isog</sub>: <i>y</i><sup>2</sup> = <i>x</i><sup>3</sup> − 15<i>x</i> + 22, the pipeline establishes a strict birational equivalence to the homogeneous ℙ<sup>2</sup> **Extended Jacobi Quartic** model (<i>Y</i><sup>2</sup><i>Z</i><sup>2</sup> = 3<i>X</i><sup>4</sup> − 3<i>X</i><sup>2</sup><i>Z</i><sup>2</sup> + <i>Z</i><sup>4</sup>, with <i>d</i> = 3 and <i>a</i><sub>2</sub> = 2<i>a</i><sub>1</sub> = −3), drastically accelerating cofactor blinding and Fast Cofactor Clearing (FCC).
+Specifically, it implements and benchmarks a fused Elligator Squared pipeline for the **BLS12-479+** (~160-bit) and **BLS12-539+** (~192-bit) curves. By exploiting their rational 2-torsion subgroups over <i>E</i><sub>isog</sub>: <i>y</i><sup>2</sup> = <i>x</i><sup>3</sup> − 15<i>x</i> + 22, the pipeline establishes a strict birational equivalence to the homogeneous ℙ<sup>2</sup> **Extended Jacobi Quartic** model (<i>Y</i><sup>2</sup><i>Z</i><sup>2</sup> = 3<i>X</i><sup>4</sup> − 3<i>X</i><sup>2</sup><i>Z</i><sup>2</sup> + <i>Z</i><sup>4</sup>, with <i>d</i> = 3 and <i>a</i><sub>2</sub> = 2<i>a</i><sub>1</sub> = −3), drastically accelerating cofactor blinding and Fast Cofactor Clearing (FCC) while unlocking low-cost RFC 9380 SSWU mappings.
 
 ## Mathematical & Architectural Highlights
 
@@ -20,9 +20,11 @@ Specifically, it implements and benchmarks a fused Elligator Squared pipeline fo
 4. **Exact Cryptographic Scalars & Fast Cofactor Clearing**: Benchmarks evaluate optimal cofactor blinding with the prime subgroup order <i>q</i> (**321-bit** on BLS12-479+, **361-bit** on BLS12-539+) and exact Fast Cofactor Clearing with |1 − <i>z</i>| (**81-bit** and **91-bit**, respectively).
 5. **Hardware Parallelization Readiness**: Structural decoupling between SSWU point liftings (P<sub><i>u</i></sub>, P<sub><i>v</i></sub>), integer <i>w</i>NAF recoding, lookup-table precomputation, and independent 2-isogeny coordinate fractions exposes both Thread-Level and Instruction-Level Parallelism for compiled C/Rust and FPGA targets.
 
-## Empirical Performance (Magma V2.29-6)
+## Empirical Performance
 
-All benchmarks were executed in **Magma V2.29-6** on a MacBook Pro (`MacBookPro13,3`, 2.7 GHz Quad-Core Intel Core i7, 8 MB L3 cache, 16 GB RAM). Native Weierstrass rows (100,000 iterations) measure the full end-to-end pipeline using Magma's pre-compiled C intrinsic (`k*P`). Interpreted Jacobi rows (**1,000,000 iterations** via `bls12_jacobi_benchmark.m`) isolate the core projective blinding ([<i>q</i>]R + P<sub>base</sub>) and clearing ([|1 − <i>z</i>|](P<sub><i>u</i></sub> + P<sub><i>v</i></sub>)) arithmetic on verified curve points with exact domain scalars (<i>d</i> = 3, <i>a</i><sub>2</sub> = −3).
+### Core Jacobi Arithmetic vs. Native Weierstrass Baselines (Magma V2.29-6)
+
+All benchmarks in the table below were executed in **Magma V2.29-6** on a MacBook Pro (`MacBookPro13,3`, 2.7 GHz Quad-Core Intel Core i7, 8 MB L3 cache, 16 GB RAM). Native Weierstrass rows (100,000 iterations) measure the full end-to-end pipeline using Magma's pre-compiled C intrinsic (`k*P`). Interpreted Jacobi rows (**1,000,000 iterations** via `bls12_jacobi_benchmark.m`) isolate the core projective blinding ([<i>q</i>]R + P<sub>base</sub>) and clearing ([|1 − <i>z</i>|](P<sub><i>u</i></sub> + P<sub><i>v</i></sub>)) arithmetic on verified curve points with exact domain scalars (<i>d</i> = 3, <i>a</i><sub>2</sub> = −3).
 
 | Curve Variant | Isogeny / Security | Mode / Profile | Obfuscation (Cycles) | Deobfuscation (Cycles) |
 | :--- | :---: | :--- | ---: | ---: |
@@ -39,9 +41,32 @@ All benchmarks were executed in **Magma V2.29-6** on a MacBook Pro (`MacBookPro1
 - **Strict Constant-Time Linearity**: In the branchless Montgomery ladder, empirical obfuscation-to-deobfuscation ratios (**3.974** on BLS12-479+ at ~92.2k cycles/bit; **3.971** on BLS12-539+ at ~100.1k cycles/bit) match exact scalar bit-length ratios (**321/81 = 3.963** and **361/91 = 3.967**) within **0.3%**.
 - **Single-Scalar Microbenchmark (`microbenchmark.m`)**: In an apples-to-apples 100,000-iteration full-scalar multiplication test on BLS12-479+, interpreted Jacobi <i>w</i>NAF (15.26 × 10<sup>6</sup> cycles) achieves a latency ratio of **133.1%** against Magma's pre-compiled C Weierstrass intrinsic (11.46 × 10<sup>6</sup> cycles), demonstrating strong headroom for compiled C/Rust deployments.
 
+### End-to-End Same-Curve Comparison on BLS12-479+ (Non-Isogeny SvDW vs. Fused Jacobi–SSWU)
+
+To measure the net system-level advantage on the **exact same 479-bit curve and field**, `bls12_479_svdw_vs_jacobi_sswu.m` benchmarks two complete interpreted pipelines in **Magma V2.30-1** (passing full end-to-end live-point round-trip assertions across both <i>w</i>NAF and constant-time Montgomery ladder profiles):
+- **Non-Isogeny Baseline (SvDW + RCB)**: Direct 3-branch Shallue–van de Woestijne (RFC 9380 Sec. 6.6.1, <i>Z</i> = 1; 4 CT 𝔽<sub><i>p</i></sub> exps forward, 6 CT exps inverse) paired with specialized <i>a</i> = 0 Renes–Costello–Batina (RCB) complete projective Weierstrass arithmetic on <i>E</i>: <i>y</i><sup>2</sup> = <i>x</i><sup>3</sup> + 1.
+- **Proposed Pipeline (2-Isog + Jacobi + SSWU)**: Inversion-free fused 2-isogeny + homogeneous ℙ<sup>2</sup> Jacobi Quartic (<i>d</i> = 3, <i>a</i><sub>2</sub> = −3) paired with strictly compliant SSWU (RFC 9380 Sec. 6.6.2, <i>Z</i> = −9, √(−<i>Z</i>) = 3; 1 CT exp forward, 2–3 CT exps inverse, zero forward Legendre checks) on <i>E</i><sub>isog</sub>: <i>y</i><sup>2</sup> = <i>x</i><sup>3</sup> − 15<i>x</i> + 22.
+
+| BLS12-479+ Profile | Non-Isogeny (SvDW+RCB) | 2-Isog + Jacobi + SSWU | Speedup |
+| :--- | ---: | ---: | :---: |
+| *Component: Forward Map (4 vs. 1 CT exp)* | 2,183,255 | 585,533 | 3.73× |
+| *Component: Inverse Map, Full (6 vs. 3 exps)* | 3,280,218 | 1,658,719 | 1.98× |
+| *Component: Inverse Map, Single (6 vs. 2 exps)* | 3,280,218 | 1,109,961 | 2.96× |
+| *Component: Blinding [<i>q</i>]R (<i>w</i>NAF / CT)* | 9.65M / 29.11M | 10.10M / 32.25M | 0.96× / 0.90× |
+| *Component: FCC [&#124;1 − <i>z</i>&#124;]P (<i>w</i>NAF / CT)* | 2.38M / 7.35M | 2.47M / 8.17M | 0.96× / 0.90× |
+| **Receiver Deobfuscation (<i>w</i>NAF)** | 6,744,822 | **3,641,230** | **1.85×** |
+| **Receiver Deobfuscation (CT Ladder)** | 11,717,803 | **9,340,221** | **1.26×** |
+| **Sender Obfuscation (<i>w</i>NAF, <i>N</i> = 16, Full)** | 97,060,769 | **46,006,244** | **2.11×** |
+| **Sender Obfuscation (<i>w</i>NAF, <i>N</i> = 16, Single)** | 97,060,769 | **37,226,116** | **2.61×** |
+| **Sender Obfuscation (CT, <i>N</i> = 16, Full)** | 116,525,152 | **68,153,375** | **1.71×** |
+| **Sender Obfuscation (CT, <i>N</i> = 16, Single)** | 116,525,152 | **59,373,247** | **1.96×** |
+
+Even when pitted against specialized <i>a</i> = 0 RCB formulas under Magma's multiprecision interpreter (where <b>S</b> ≈ <b>M</b>), the fused 2-isogeny + Jacobi + SSWU architecture outperforms the non-isogeny baseline in **every** end-to-end profile—with margins widening further in compiled C/Rust where <b>S</b> ≈ 0.75<b>M</b>.
+
 ## Repository Structure
 
 - `bls12_jacobi_benchmark.m`: **Primary unified verification & benchmark suite** for both BLS12-479+ and BLS12-539+. Runs end-to-end 2-isogeny + homogeneous ℙ<sup>2</sup> Jacobi round-trip assertions (`[PASS]`) for both asymmetric <i>w</i>NAF and branchless Montgomery ladder modes on real curve points (<i>d</i> = 3, <i>a</i><sub>2</sub> = −3), followed by cycle-accurate core benchmarks with exact domain scalars (<i>q</i> and |1 − <i>z</i>|).
+- `bls12_479_svdw_vs_jacobi_sswu.m`: **End-to-end same-curve comparison suite** on BLS12-479+ comparing direct 3-branch SvDW (<i>Z</i> = 1) + <i>a</i> = 0 complete RCB Weierstrass arithmetic against the fused 2-isogeny + homogeneous ℙ<sup>2</sup> Jacobi Quartic + SSWU (<i>Z</i> = −9) pipeline across both <i>w</i>NAF and constant-time ladder modes.
 - `bls12_479_g1_jacobi.m`: End-to-end obfuscation and deobfuscation pipeline verification script for BLS12-479+.
 - `bls12_539_g1_jacobi.m`: End-to-end obfuscation and deobfuscation pipeline verification script for BLS12-539+.
 - `microbenchmark.m`: Targeted 100,000-iteration microbenchmark comparing a single full-scalar interpreted Jacobi <i>w</i>NAF multiplication directly against Magma's native C-compiled `EllipticCurve` `k*P` intrinsic.
@@ -49,11 +74,14 @@ All benchmarks were executed in **Magma V2.29-6** on a MacBook Pro (`MacBookPro1
 
 ## Usage
 
-Run the unified verification and benchmark suite locally with Magma:
+Run the verification and benchmark suites locally with Magma:
 
 ```bash
 # Run primary unified verification & benchmarks (BLS12-479+ and BLS12-539+)
-magma bls12_jacobi_benchmark.m
+magma bls12_jacobi_benchmark++.m
+
+# Run end-to-end same-curve comparison (Non-Isogeny SvDW+RCB vs. 2-Isog+Jacobi+SSWU)
+magma bls12_479_svdw_vs_jacobi_sswu.m
 
 # Run the single-scalar native-vs-interpreted microbenchmark
 magma microbenchmark.m
@@ -63,17 +91,18 @@ magma bls12_479_g1_jacobi.m
 magma bls12_539_g1_jacobi.m
 ```
 
-> **Quick / Online Calculator Run:** With `ITERATIONS := 1000;` (and `RUN_FULL_WIDTH := true;`), `bls12_jacobi_benchmark.m` completes in ~94 seconds—comfortably within the 5-minute / 1 GiB sandbox limit of the [Magma Online Calculator](http://magma.maths.usyd.edu.au/calc/). For full 1,000,000-iteration publication-grade averaging on local hardware, set `ITERATIONS := 1000000;` (and optionally `RUN_FULL_WIDTH := false;` to skip the full field-width reference block).
+> **Quick / Online Calculator Runs:**
+> - `bls12_479_svdw_vs_jacobi_sswu.m` with default `ITERS_MAP := 400; ITERS_SCAL := 200;` completes in **~9 seconds** in the [Magma Online Calculator](https://magma-maths.org/calc/); increase to `ITERS_MAP := 16000; ITERS_SCAL := 2000;` for multi-minute local averaging.
+> - `bls12_jacobi_benchmark.m` with `ITERATIONS := 1000;` (and `RUN_FULL_WIDTH := true;`) completes in ~94 seconds; set `ITERATIONS := 1000000;` (and optionally `RUN_FULL_WIDTH := false;`) for full publication-grade local runs.
 
 ### 📚 Academic Citation
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23536593.svg)](https://doi.org/10.5281/zenodo.23536593)
 
-If you utilize these scripts or the BLS12-479+ curve parameters in your research,
-please cite the associated archive:
+If you utilize these scripts or the BLS12-479+ / BLS12-539+ curve parameters in your research, please cite the associated paper:
 
 ```bibtex
-@misc{chmora2026bls12jacobisteganography,
+@@misc{chmora2026bls12jacobisteganography,
   author       = {Andrey Chmora},
   title        = {Optimizing Elligator Squared for BLS Curves: A Jacobi Quartic Approach},
   month        = {Oct},
